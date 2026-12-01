@@ -308,8 +308,12 @@ export default function App() {
         );
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Execution interrupted';
-      showToast('error', message);
+      if (controller.signal.aborted) {
+        showToast('info', 'Workflow execution stopped');
+      } else {
+        const message = err instanceof Error ? err.message : 'Execution interrupted';
+        showToast('error', message);
+      }
     } finally {
       setIsRunning(false);
       abortRef.current = null;
@@ -318,8 +322,6 @@ export default function App() {
 
   const handleStopWorkflow = () => {
     abortRef.current?.abort();
-    setIsRunning(false);
-    showToast('info', 'Workflow execution aborted');
   };
 
   const handleReplayRun = (run: ExecutionRun) => {

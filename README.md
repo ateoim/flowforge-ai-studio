@@ -2,7 +2,13 @@
 
 FlowForge is a browser-based, dark-first visual workflow studio for designing, validating, and executing Directed Acyclic Graph (DAG) AI automation pipelines. It combines a custom zero-dependency SVG+HTML node-graph editor with a deterministic execution engine supporting topological scheduling, conditional branch routing, mustache variable interpolation, configurable retries, fault injection, and dead-letter telemetry.
 
-![FlowForge Visual DAG AI Workflow Studio](./docs/screenshot-desktop.png)
+[Live demo](https://ateoim.github.io/flowforge-ai-studio/) · [Engineering case study](docs/case-study.md)
+
+Run the Customer Support Triage template. Inspect the routing decision and skipped branch in the execution trace. Then enable fault injection on a downstream action and rerun to see retries and the dead-letter entry.
+
+![FlowForge Visual DAG AI Workflow Studio](./docs/screenshot-workflow.webp)
+
+The demo runs with simulated connector outputs and requires no credentials.
 
 ## Architecture
 
@@ -43,6 +49,8 @@ flowchart LR
 - On failure, the executor transitions the node state to `retrying`, waits `backoffMs`, and re-invokes the handler up to `1 + maxRetries` total attempts.
 - If retries are exhausted, the node is marked `error`, a structured `DeadLetterEntry` (including error trace, attempt count, and input context) is appended to `ExecutionRun.deadLetters`, downstream `always` edges are skipped, and any explicit `error` edge is activated for dead-letter recovery.
 
+Stopping a run interrupts step delays and retries, cancels an active model request, and prevents the next node from starting.
+
 ## Local Development
 
 ```bash
@@ -60,7 +68,7 @@ cp .env.example .env
 
 ```bash
 pnpm run typecheck   # Strict TypeScript check (tsc --noEmit)
-pnpm test            # Vitest unit test suite (20 tests across dag, template, executor)
+pnpm test            # Vitest unit test suite for graph validation, templates, and execution
 pnpm run build       # Production static build (configured with base: './' for GitHub Pages)
 ```
 

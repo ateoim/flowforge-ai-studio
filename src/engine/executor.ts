@@ -257,6 +257,7 @@ export async function executeWorkflow(
   const runStartPerf = performance.now();
   const stepDelayMs = options.stepDelayMs ?? options.llmSettings?.stepDelayMs ?? 0;
   const backoffScale = options.backoffScale ?? 1;
+  options.signal?.throwIfAborted();
 
   const { order, hasCycle, cycleNodes } = topologicalSort(graph.nodes, graph.edges);
   if (hasCycle) {
@@ -290,6 +291,7 @@ export async function executeWorkflow(
   const steps: NodeExecutionRecord[] = [];
 
   for (const nodeId of order) {
+    options.signal?.throwIfAborted();
     const node = nodeMap.get(nodeId)!;
     const incomingEdges = graph.edges.filter((e) => e.target === nodeId);
     const activeIncomingEdges = incomingEdges.filter((e) =>
@@ -370,6 +372,7 @@ export async function executeWorkflow(
         inProgressRecord,
         activeIncomingEdges.map((e) => e.id),
       );
+      options.signal?.throwIfAborted();
 
       if (stepDelayMs > 0) {
         await sleep(stepDelayMs, options.signal);
@@ -383,12 +386,14 @@ export async function executeWorkflow(
           attempt,
           options,
         );
+        options.signal?.throwIfAborted();
         finalStatus = 'success';
         finalOutput = result.output;
         branchResult = result.branchResult;
         lastError = undefined;
         break;
       } catch (err) {
+        options.signal?.throwIfAborted();
         lastError = err instanceof Error ? err.message : String(err);
         if (attempt < maxAttempts) {
           const waitMs = Math.round(node.retryPolicy.backoffMs * backoffScale);

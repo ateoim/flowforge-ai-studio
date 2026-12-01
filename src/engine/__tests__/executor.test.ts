@@ -4,6 +4,23 @@ import { cloneWorkflowGraph, WORKFLOW_TEMPLATES } from '../templates';
 import type { NodeExecutionRecord, WorkflowGraph } from '../types';
 
 describe('Workflow DAG Executor (executor.ts)', () => {
+  it('stops a zero-delay run immediately after an abort signal', async () => {
+    const graph = cloneWorkflowGraph(WORKFLOW_TEMPLATES[0]);
+    const controller = new AbortController();
+    const updates: string[] = [];
+    const run = executeWorkflow(graph, {
+      signal: controller.signal,
+      stepDelayMs: 0,
+      onStepUpdate(record) {
+        updates.push(`${record.nodeId}:${record.status}`);
+        controller.abort();
+      },
+    });
+
+    await expect(run).rejects.toHaveProperty('name', 'AbortError');
+    expect(updates).toEqual(['trigger:running']);
+  });
+
   it('executes Support Triage template and skips untaken false branch', async () => {
     const graph = cloneWorkflowGraph(WORKFLOW_TEMPLATES[0]);
     const run = await executeWorkflow(graph, { stepDelayMs: 0, backoffScale: 0 });
